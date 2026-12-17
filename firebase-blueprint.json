@@ -1,0 +1,184 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Public shop information, ration distribution schedule, WhatsApp links, and location settings for NANDLAL RATION SEVA.",
+      "type": "object",
+      "properties": {
+        "shopName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "ownerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 20, "pattern": "^[0-9+\\-\\s]{7,20}$" },
+        "whatsappNumber": { "type": "string", "minLength": 10, "maxLength": 15, "pattern": "^[0-9]{10,15}$" },
+        "whatsappGroupUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 250 },
+        "addressHindi": { "type": "string", "minLength": 5, "maxLength": 250 },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "distributionStatus": {
+          "type": "string",
+          "enum": ["active", "upcoming", "closed", "server_issue"]
+        },
+        "distributionDates": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "distributionTiming": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "heroAnnouncement": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": [
+        "shopName",
+        "ownerName",
+        "phone",
+        "whatsappNumber",
+        "whatsappGroupUrl",
+        "address",
+        "addressHindi",
+        "latitude",
+        "longitude",
+        "distributionStatus",
+        "distributionDates",
+        "distributionTiming",
+        "heroAnnouncement",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "Notice": {
+      "title": "Notice",
+      "description": "Shop notice board announcements published by the dealer admin.",
+      "type": "object",
+      "properties": {
+        "titleHi": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "titleEn": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "bodyHi": { "type": "string", "minLength": 2, "maxLength": 1000 },
+        "bodyEn": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "distribution_started",
+            "stock_arrived",
+            "timing",
+            "shop_closed",
+            "server_issue",
+            "govt_announcement"
+          ]
+        },
+        "isPinned": { "type": "boolean" },
+        "isPublished": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": [
+        "titleHi",
+        "titleEn",
+        "bodyHi",
+        "bodyEn",
+        "category",
+        "isPinned",
+        "isPublished",
+        "createdAt",
+        "updatedAt",
+        "authorUid"
+      ]
+    },
+    "GalleryPhoto": {
+      "title": "GalleryPhoto",
+      "description": "Gallery photo record backed by Firebase Storage or local bundled photography.",
+      "type": "object",
+      "properties": {
+        "titleHi": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "titleEn": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "category": {
+          "type": "string",
+          "enum": ["shop", "distribution", "grains", "public_service", "events"]
+        },
+        "imageUrl": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "storagePath": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "captionHi": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "isPublished": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": [
+        "titleHi",
+        "titleEn",
+        "category",
+        "imageUrl",
+        "storagePath",
+        "captionHi",
+        "isPublished",
+        "createdAt",
+        "updatedAt",
+        "authorUid"
+      ]
+    },
+    "ServiceGuide": {
+      "title": "ServiceGuide",
+      "description": "Admin-editable service checklist and citizen guidance record.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "minLength": 2, "maxLength": 60, "pattern": "^[a-z0-9_\\-]+$" },
+        "titleHi": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "titleEn": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "summaryHi": { "type": "string", "minLength": 2, "maxLength": 400 },
+        "summaryEn": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "documentsHi": { "type": "array", "maxLength": 20 },
+        "stepsHi": { "type": "array", "maxLength": 15 },
+        "portalNoteHi": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "order": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": [
+        "slug",
+        "titleHi",
+        "titleEn",
+        "summaryHi",
+        "summaryEn",
+        "documentsHi",
+        "stepsHi",
+        "portalNoteHi",
+        "order",
+        "isActive",
+        "updatedAt",
+        "authorUid"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin UID entry (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["admin"] },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "role", "label", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Public site configuration document (settingId: 'siteConfig'). Public read, admin write."
+    },
+    "/notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/Notice" },
+      "description": "Notice board items. Published notices are public read; drafts and all writes are admin-only."
+    },
+    "/gallery/{photoId}": {
+      "schema": { "$ref": "#/entities/GalleryPhoto" },
+      "description": "Gallery photographs. Published photos are public read; drafts and all writes are admin-only."
+    },
+    "/serviceGuides/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceGuide" },
+      "description": "Service document checklists and info editable by admin. Public read for active services."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role registry (no PII). Strictly restricted to authenticated verified admins."
+    }
+  }
+}

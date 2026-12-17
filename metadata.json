@@ -1,0 +1,6 @@
+{
+  "name": "NANDLAL RATION SEVA",
+  "description": "Public ration shop information portal for Nandlal Ration Seva, Barwat Sena, Bettiah, Ward No. 38, West Champaran, Bihar.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,263 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Safety Net: Default deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'mamtagiri111992@gmail.com'
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringArray(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'shopName', 'ownerName', 'phone', 'whatsappNumber', 'whatsappGroupUrl',
+          'address', 'addressHindi', 'latitude', 'longitude',
+          'distributionStatus', 'distributionDates', 'distributionTiming',
+          'heroAnnouncement', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'shopName', 'ownerName', 'phone', 'whatsappNumber', 'whatsappGroupUrl',
+          'address', 'addressHindi', 'latitude', 'longitude',
+          'distributionStatus', 'distributionDates', 'distributionTiming',
+          'heroAnnouncement', 'updatedAt', 'updatedBy'
+        ])
+        && isValidString(data.shopName, 2, 100)
+        && isValidString(data.ownerName, 2, 100)
+        && isValidString(data.phone, 7, 20)
+        && data.phone.matches('^[0-9+\\-\\s]{7,20}$')
+        && isValidString(data.whatsappNumber, 10, 15)
+        && data.whatsappNumber.matches('^[0-9]{10,15}$')
+        && isValidString(data.whatsappGroupUrl, 0, 300)
+        && isValidString(data.address, 5, 250)
+        && isValidString(data.addressHindi, 5, 250)
+        && (data.latitude is int || data.latitude is float)
+        && (data.longitude is int || data.longitude is float)
+        && data.distributionStatus in ['active', 'upcoming', 'closed', 'server_issue']
+        && isValidString(data.distributionDates, 2, 120)
+        && isValidString(data.distributionTiming, 2, 120)
+        && isValidString(data.heroAnnouncement, 0, 300)
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time
+        && isValidString(data.updatedBy, 1, 128)
+        && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidNotice(data) {
+      return data.keys().hasAll([
+          'titleHi', 'titleEn', 'bodyHi', 'bodyEn', 'category',
+          'isPinned', 'isPublished', 'createdAt', 'updatedAt', 'authorUid'
+        ])
+        && data.keys().hasOnly([
+          'titleHi', 'titleEn', 'bodyHi', 'bodyEn', 'category',
+          'isPinned', 'isPublished', 'createdAt', 'updatedAt', 'authorUid'
+        ])
+        && isValidString(data.titleHi, 2, 160)
+        && isValidString(data.titleEn, 0, 160)
+        && isValidString(data.bodyHi, 2, 1000)
+        && isValidString(data.bodyEn, 0, 1000)
+        && data.category in [
+          'distribution_started', 'stock_arrived', 'timing',
+          'shop_closed', 'server_issue', 'govt_announcement'
+        ]
+        && data.isPinned is bool
+        && data.isPublished is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time
+        && isValidString(data.authorUid, 1, 128);
+    }
+
+    function isValidGalleryPhoto(data) {
+      return data.keys().hasAll([
+          'titleHi', 'titleEn', 'category', 'imageUrl', 'storagePath',
+          'captionHi', 'isPublished', 'createdAt', 'updatedAt', 'authorUid'
+        ])
+        && data.keys().hasOnly([
+          'titleHi', 'titleEn', 'category', 'imageUrl', 'storagePath',
+          'captionHi', 'isPublished', 'createdAt', 'updatedAt', 'authorUid'
+        ])
+        && isValidString(data.titleHi, 2, 120)
+        && isValidString(data.titleEn, 0, 120)
+        && data.category in ['shop', 'distribution', 'grains', 'public_service', 'events']
+        && isValidString(data.imageUrl, 5, 1000)
+        && isValidString(data.storagePath, 0, 300)
+        && isValidString(data.captionHi, 0, 300)
+        && data.isPublished is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time
+        && isValidString(data.authorUid, 1, 128);
+    }
+
+    function isValidServiceGuide(data) {
+      return data.keys().hasAll([
+          'slug', 'titleHi', 'titleEn', 'summaryHi', 'summaryEn',
+          'documentsHi', 'stepsHi', 'portalNoteHi', 'order', 'isActive',
+          'updatedAt', 'authorUid'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'titleHi', 'titleEn', 'summaryHi', 'summaryEn',
+          'documentsHi', 'stepsHi', 'portalNoteHi', 'order', 'isActive',
+          'updatedAt', 'authorUid'
+        ])
+        && isValidString(data.slug, 2, 60)
+        && data.slug.matches('^[a-z0-9_\\-]+$')
+        && isValidString(data.titleHi, 2, 120)
+        && isValidString(data.titleEn, 0, 120)
+        && isValidString(data.summaryHi, 2, 400)
+        && isValidString(data.summaryEn, 0, 400)
+        && isValidStringArray(data.documentsHi, 20)
+        && isValidStringArray(data.stepsHi, 15)
+        && isValidString(data.portalNoteHi, 0, 300)
+        && (data.order is int || data.order is float)
+        && data.isActive is bool
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time
+        && isValidString(data.authorUid, 1, 128);
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'role', 'label', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'role', 'label', 'createdAt'])
+        && isValidId(data.uid)
+        && data.role == 'admin'
+        && isValidString(data.label, 1, 80)
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // Connection check document (startup testConnection())
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Site settings (public read of shop config, admin-only write)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'siteConfig' || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(settingId) && settingId == 'siteConfig' && isValidSiteSettings(incoming());
+      allow update: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'siteConfig'
+        && isValidSiteSettings(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'shopName', 'ownerName', 'phone', 'whatsappNumber', 'whatsappGroupUrl',
+          'address', 'addressHindi', 'latitude', 'longitude',
+          'distributionStatus', 'distributionDates', 'distributionTiming',
+          'heroAnnouncement', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if false;
+    }
+
+    // Notices
+    match /notices/{noticeId} {
+      allow get: if isValidId(noticeId) && (existing().isPublished == true || isAdmin());
+      allow list: if existing().isPublished == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(noticeId)
+        && isValidNotice(incoming())
+        && incoming().createdAt == request.time
+        && incoming().authorUid == request.auth.uid;
+      allow update: if isAdmin()
+        && isValidId(noticeId)
+        && isValidNotice(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().authorUid == existing().authorUid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'titleHi', 'titleEn', 'bodyHi', 'bodyEn', 'category',
+          'isPinned', 'isPublished', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(noticeId);
+    }
+
+    // Gallery photos
+    match /gallery/{photoId} {
+      allow get: if isValidId(photoId) && (existing().isPublished == true || isAdmin());
+      allow list: if existing().isPublished == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(photoId)
+        && isValidGalleryPhoto(incoming())
+        && incoming().createdAt == request.time
+        && incoming().authorUid == request.auth.uid;
+      allow update: if isAdmin()
+        && isValidId(photoId)
+        && isValidGalleryPhoto(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().authorUid == existing().authorUid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'titleHi', 'titleEn', 'category', 'imageUrl', 'storagePath',
+          'captionHi', 'isPublished', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(photoId);
+    }
+
+    // Service Guides (admin editable checklists)
+    match /serviceGuides/{serviceId} {
+      allow get: if isValidId(serviceId) && (existing().isActive == true || isAdmin());
+      allow list: if existing().isActive == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(serviceId)
+        && isValidServiceGuide(incoming())
+        && incoming().authorUid == request.auth.uid;
+      allow update: if isAdmin()
+        && isValidId(serviceId)
+        && isValidServiceGuide(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug', 'titleHi', 'titleEn', 'summaryHi', 'summaryEn',
+          'documentsHi', 'stepsHi', 'portalNoteHi', 'order', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(serviceId);
+    }
+
+    // Admin Users Registry (no PII, strict admin-only)
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isVerified() && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(adminUid)
+        && isValidAdminUser(incoming())
+        && incoming().uid == adminUid;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminUid) && adminUid != request.auth.uid;
+    }
+  }
+}
